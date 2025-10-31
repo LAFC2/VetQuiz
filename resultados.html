@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resultados dos Cadastros</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="styler.css">
+  <link rel="icon" type="image/x-icon" href="assets/imagens/vetquiz.png">
+  <style>
+    button#baixarPDF {
+      margin: 10px 0 20px 0;
+      padding: 10px 20px;
+      background-color: #0066cc; /* azul */
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button#baixarPDF:hover {
+      background-color: #004a99;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <h1>Resultado dos Cadastros</h1>
+    <p id="totalParticipantes" class="label">Total de Participantes: carregando...</p>
+
+    <!-- Botão PDF logo abaixo do total -->
+    <button id="baixarPDF">Baixar Dados em PDF</button>
+
+    <div class="card">
+      <h2>Média de Acertos por Nível de Dificuldade</h2>
+      <canvas id="acertosNivel"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Participantes por Semestre</h2>
+      <canvas id="participantesSemestre"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Média de Acertos por Espécie Animal</h2>
+      <canvas id="acertosEspecie"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Tempo Médio por Nível (segundos)</h2>
+      <canvas id="tempoNivel"></canvas>
+    </div>
+  </div>
+
+  <script>
+    // ⚙️ CONFIGURAÇÃO SUPABASE
+    const SUPABASE_URL = "https://deyozftzqqpiyefqweiy.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRleW96ZnR6cXFwaXllZnF3ZWl5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE4NTk5OTgsImV4cCI6MjA3NzQzNTk5OH0.i1d-3O528-PekuTtvuvLDZqrmbtMnBSWXvHcJG_ENbo";
+
+    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let dadosParaPDF = [];
+
+    async function carregarDados() {
+      const { data: resultados, error } = await client.from("resultados").select("*");
+
+      if (error) {
+        console.error("Erro ao carregar dados:", error);
+        return;
+      }
+
+      // Preparar dados para PDF
+      dadosParaPDF = resultados.map(r => ({
+        Nome: r.nome_participante,
+        Semestre: r.semestre,
+        Nível: r.nivel,
+        Espécie: r.especie,
+        "Número de Acertos": r.numero_acertos,
+        "Duração (s)": converterIntervaloSegundos(r.duracao_quiz)
+      }));
+
+      // Total de participantes únicos
+      const nomesUnicos = [...new Set(resultados.map(r => r.nome_participante))];
+      document.getElementById("totalParticipantes").innerText =
+        `Total de Participantes: ${nomesUnicos.length}`;
+
+      // Estruturas de agrupamento
+      const mediaPorNivel = {};
+      const participantesPorSemestre = {};
+      const mediaPorEspecie = {};
+      const tempoPorNivel = {};
+
+      resultados.forEach(r => {
+        const nivel = r.nivel;
+        const semestre = r.semestre;
+        const especie = r.especie;
+        const acertos = r.numero_acertos;
+        const tempo = converterIntervaloSegundos(r.duracao_quiz);
+
+        if (!mediaPorNivel[nivel]) mediaPorNivel[nivel] = [];
+        mediaPorNivel[nivel].push(acertos);
+
+        if (!participantesPorSemestre[semestre]) participantesPorSemestre[semestre] = 0;
+        participantesPorSemestre[semestre]++;
+
+        if (!mediaPorEspecie[especie]) mediaPorEspecie[especie] = [];
+        mediaPorEspecie[especie].push(acertos);
+
+        if (!tempoPorNivel[nivel]) tempoPorNivel[nivel] = [];
+        tempoPorNivel[nivel].push(tempo);
+      });
+
+      const calcMedia = arr => arr.reduce((a,b)=>a+b,0)/arr.length;
+
+      // Dados processados
+      const niveis = Object.keys(mediaPorNivel);
+      const mediasAcertosNivel = niveis.map(n => calcMedia(mediaPorNivel[n]));
+
+      const semestres = Object.keys(participantesPorSemestre);
+      const qtdPorSemestre = semestres.map(s => participantesPorSemestre[s]);
+
+      const especies = Object.keys(mediaPorEspecie);
+      const mediasEspecies = especies.map(e => calcMedia(mediaPorEspecie[e]));
+
+      const niveisTempo = Object.keys(tempoPorNivel);
+      const mediasTempo = niveisTempo.map(n => calcMedia(tempoPorNivel[n]));
+
+      // --- GRÁFICOS ---
+      criarGrafico("acertosNivel", "Média de Acertos", niveis, mediasAcertosNivel, "bar");
+      criarGrafico("participantesSemestre", "Total de Participantes", semestres, qtdPorSemestre, "bar");
+      criarGrafico("acertosEspecie", "Média de Acertos", especies, mediasEspecies, "bar");
+      criarGrafico("tempoNivel", "Tempo Médio (s)", niveisTempo, mediasTempo, "line");
+    }
+
+    // Converter INTERVAL → segundos
+    function converterIntervaloSegundos(intervalo) {
+      if (!intervalo) return 0;
+      const partes = intervalo.split(":").map(Number);
+      if (partes.length < 3) return 0;
+      const [h, m, s] = partes;
+      return h * 3600 + m * 60 + s;
+    }
+
+    // Criar gráfico
+    function criarGrafico(canvasId, label, labels, dados, tipo) {
+      new Chart(document.getElementById(canvasId), {
+        type: tipo,
+        data: {
+          labels,
+          datasets: [{
+            label,
+            data: dados,
+            backgroundColor: "#096B27",
+            borderColor: "#096B27",
+            pointRadius: 6,
+            pointBackgroundColor: "#096B27"
+          }]
+        },
+        options: {
+          scales: {
+            y: { beginAtZero: true, ticks: { color: "#000" } },
+            x: { ticks: { color: "#000" } }
+          },
+          plugins: {
+            legend: { labels: { color: "#000" } }
+          }
+        }
+      });
+    }
+
+    // Gerar PDF
+    function gerarPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.text("Resultados dos Cadastros", 14, 20);
+
+      if (dadosParaPDF.length === 0) {
+        doc.text("Nenhum dado disponível", 14, 30);
+      } else {
+        const colunas = Object.keys(dadosParaPDF[0]);
+        const linhas = dadosParaPDF.map(d => Object.values(d));
+
+        doc.autoTable({
+          head: [colunas],
+          body: linhas,
+          startY: 30,
+          theme: 'grid',
+          headStyles: { fillColor: [0,102,204], textColor: 255 },
+          styles: { fontSize: 9 }
+        });
+      }
+
+      doc.save("resultados_cadastros.pdf");
+    }
+
+    document.getElementById("baixarPDF").addEventListener("click", gerarPDF);
+
+    // Iniciar
+    carregarDados();
+  </script>
+</body>
+</html>

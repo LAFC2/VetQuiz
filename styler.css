@@ -1,0 +1,48 @@
+body {
+      background-color: #044417;
+      color: #FFFFFF;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .dashboard {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      text-align: center;
+      color: #FFFFFF;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin-top: 20px;
+      color: #FFFFFF;
+    }
+
+    .card {
+      background-color: #096B27;
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+    }
+
+    canvas {
+      background-color: #FFFFFF;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .label {
+      color: #FFFFFF;
+      text-align: center;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }

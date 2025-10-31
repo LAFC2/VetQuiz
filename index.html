@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VetQuiz - ossos em jogo</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/x-icon" href="assets/imagens/vetquiz.png">
+</head>
+<body>
+  <div class="container">
+
+    
+    <div class="login-container">
+    <img src="assets/imagens/vetquiz.png" alt="imgvetquiz">
+   <h2>Bem-vindo</h2>
+  <p id="instrucoes">
+    Para ter acesso aos dados dos resultados, primeiro digite seu nome completo <br> na barra abaixo e aperte Entrar.</p>
+  <input type="text" id="nome" placeholder="Digite seu nome completo">
+ <a href="resultados.html"><button id="entrar">Entrar</button></a>
+</div>
+
+  <script>
+  const botaoEntrar = document.getElementById('entrar');
+  const campoNome = document.getElementById('nome');
+
+  const nomesPermitidos = [
+    "Gabryella Silva Gonçalves",
+    "Sarah Oliveira Lima",
+    "Yasmim Gama Da Costa",
+    "Stefany De Nazare Coutinho De Oliveira",
+    "Ana Luísa Bagot",
+    "Érika Kamyla Nogueira Raniéri",
+    "Raissa Sawada Cutrim Gutierrez",
+    "Erminio Augusto Ramos da Paixao"
+  ];
+
+  // Verifica se já está logado
+  if (localStorage.getItem('usuarioLogado') === 'true') {
+    window.location.href = 'resultados.html';
+  }
+
+  botaoEntrar.addEventListener('click', function (event) {
+    event.preventDefault();
+    const nomeDigitado = campoNome.value.trim();
+
+    if (nomeDigitado === "") {
+      alert("Por favor, digite seu nome completo.");
+      return;
+    }
+
+    const partes = nomeDigitado.split(" ");
+    if (partes.length < 2) {
+      alert("Digite seu nome completo (nome e sobrenome).");
+      return;
+    }
+
+    const nomeValido = nomesPermitidos.some(
+      nome => nome.toLowerCase() === nomeDigitado.toLowerCase()
+    );
+
+    if (!nomeValido) {
+      alert("Nome não autorizado. Apenas participantes cadastrados podem entrar.");
+      return;
+    }
+
+    // Salva no localStorage que o usuário está logado
+    localStorage.setItem('usuarioLogado', 'true');
+
+    // Redireciona para resultados
+    window.location.href = "resultados.html";
+  });
+</script>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</body>
+</html>
+
